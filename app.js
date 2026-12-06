@@ -224,9 +224,21 @@ function urlFor(s){
   if(s.v==='cats')return '#/cats';
   return '#/';
 }
+function routeFromHash(){
+  var r=location.hash||'';
+  if(r.indexOf('#/cat/')===0)return {v:'cat',k:r.slice(6)};
+  if(r.indexOf('#/book/')===0)return {v:'book',id:decodeURIComponent(r.slice(7))};
+  if(r==='#/egypt')return {v:'egypt'};
+  if(r==='#/favs')return {v:'favs'};
+  if(r==='#/cats')return {v:'cats'};
+  if(r.indexOf('#/search')===0)return {v:'search',q:''};
+  return {v:'home'};
+}
 window.addEventListener('popstate',function(event){
-  if(stack.length>1)stack.pop();
-  render((event&&event.state)||stack[stack.length-1]);
+  if(event&&event.state){if(stack.length>1)stack.pop();render(event.state);return}
+  var st=routeFromHash();
+  stack=st.v==='home'?[{v:'home'}]:[{v:'home'},st];
+  render(st);
 });
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-go]');
