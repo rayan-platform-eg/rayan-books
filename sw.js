@@ -1,5 +1,5 @@
-var C='rayan-lib-v4';
-var SHELL=['./','./index.html','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./og-cover.jpg','./data/manifest.json','./data/fav.json'];
+var C='rayan-lib-v6';
+var SHELL=['./','./index.html','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./og-cover.jpg','./audio/reading.mp3','./data/manifest.json','./data/fav.json'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(C).then(function(c){
     return Promise.all(SHELL.map(function(u){return c.add(new Request(u,{cache:'reload'})).catch(function(){})}));

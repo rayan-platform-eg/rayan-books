@@ -45,14 +45,14 @@ function renderHome(){
   h+='<h2 class="sec">الأكثر قراءة <span class="more" data-go="cats">كل الأقسام</span></h2><div class="hrow">';
   M.featured.forEach(function(b){h+=card(b)});
   h+='</div><h2 class="sec">🗂️ الأقسام</h2><div class="cats">';
-  M.cats.forEach(function(c){h+='<a class="catcard" href="#/cat/'+c.k+'" style="background:linear-gradient(135deg,'+c.c+', '+shade(c.c)+')"><div class="ic">'+c.i+'</div><div class="nm">'+esc(c.n)+'</div><div class="ct">'+c.n_count.toLocaleString('en-US')+' كتاب</div></a>'});
+  M.cats.forEach(function(c){h+='<a class="catcard" href="#/cat/'+c.k+'" style="background:'+c.c+'"><div class="ic">'+c.i+'</div><div class="nm">'+esc(c.n)+'</div><div class="ct">'+c.n_count.toLocaleString('en-US')+' كتاب</div></a>'});
   h+='</div>';
   view.innerHTML=h;
 }
 function shade(hex){var n=parseInt(hex.slice(1),16),r=(n>>16)-40,g=((n>>8)&255)-30,b=(n&255)+30;r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
 function renderCats(){
   var h='<h2 class="sec">كل الأقسام</h2><div class="cats">';
-  M.cats.forEach(function(c){h+='<a class="catcard" href="#/cat/'+c.k+'" style="background:linear-gradient(135deg,'+c.c+', '+shade(c.c)+')"><div class="ic">'+c.i+'</div><div class="nm">'+esc(c.n)+'</div><div class="ct">'+c.n_count.toLocaleString('en-US')+' كتاب</div></a>'});
+  M.cats.forEach(function(c){h+='<a class="catcard" href="#/cat/'+c.k+'" style="background:'+c.c+'"><div class="ic">'+c.i+'</div><div class="nm">'+esc(c.n)+'</div><div class="ct">'+c.n_count.toLocaleString('en-US')+' كتاب</div></a>'});
   view.innerHTML=h+'</div>';
 }
 function renderCat(k){
