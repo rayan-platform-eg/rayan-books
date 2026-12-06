@@ -36,7 +36,7 @@ function shUrl(id){return 'https://shamela.ws/book/'+id.slice(2)}
 function wsUrl(id){return 'https://ar.wikisource.org/?curid='+id.slice(2)}
 var BADCOV={"AAlexandrina-066201":1,"AAlexandrina-070258":1,"AAlexandrina-079503":1,"AAlexandrina-092114":1,"AAlexandrina-112406":1,"AAlexandrina-145860":1,"AAlexandrina-150349":1,"AAlexandrina-161424":1,"AAlexandrina-190189":1,"AAlexandrina-196423":1,"AAlexandrina-204333":1,"AAlexandrina-204334":1,"AAlexandrina-223838":1,"AAlexandrina-223839":1,"AAlexandrina-223841":1,"AAlexandrina-223970":1,"AAlexandrina-223971":1,"AAlexandrina-223972":1,"AlAhkamAlMareyaFeyShaanAlAradeyAlMesreya":1,"AlAtyanWaAlDaraebFeyAlQotrAlMisry":1,"AlBayanWaAlIrab":1,"AlFatawaAlMahdeya01":1,"AlFatawaAlMahdeya03":1,"AlFatawaAlMahdeya04":1,"AlFatawaAlMahdeya05":1,"AlFatawaAlMahdeya07":1,"AtharAlImaraFeyAgdathSaqara":1,"GuideToTheCairoMuseum":1,"MajmuatKhotabMohamedTalaatHarbBey":1,"QamusAlLoghaAlQebteyaAlMesreya01":1,"QamusAlLoghaAlQebteyaAlMesreya02":1,"QamusAlLoghaAlQebteyaAlMesreya03":1,"QisatAlTagerNorAlDeen":1,"SorakhAlBareea":1,"TaqrirAnMaliatMisr":1,"TarikhAlQanunFeyMisr":1,"TarikhMisrAlHadith":1,"TarweehAlnafsFeyMadinatAlShams":1,"Wajadilhum":1,"al-taan-fey-al-ahkam":1,"ljs286":1,"ljs388":1,"ljs486":1,"mscodex1895":1,"qararat-1914":1};
 function cover(id,title){var img=(isWs(id)||isSh(id)||isHt(id)||BADCOV[id])?'':'<img loading="lazy" decoding="async" alt="" src="'+coverUrl(id)+'" onload="this.style.opacity=1" onerror="this.remove()" style="opacity:0;transition:opacity .25s">';return '<div class="cv"><div class="fb">'+esc(title.slice(0,60))+'</div>'+img+'</div>'}
-function card(b,catKey){var c=catKey||b[3];return '<a class="bcard" href="#/book/'+encodeURIComponent(b[0])+'" data-book="'+esc(b[0])+'">'+cover(b[0],b[1])+'<div class="tt">'+esc(b[1])+'</div><div class="au">'+esc(b[2]||'')+'</div></a>'}
+function card(b,catKey){var c=catKey||b[3];return '<a class="bcard" href="#/book/'+encodeURIComponent(b[0])+'" data-book="'+esc(b[0])+'">'+cover(b[0],b[1])+'<div class="tt">'+esc(b[1])+'</div>'+(isLatin(b[1])?'<div class="lat">العنوان في فهرس HathiTrust بالحروف اللاتينية</div>':'')+'<div class="au">'+esc(b[2]||'')+'</div></a>'}
 function get(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function catByKey(k){for(var i=0;i<M.cats.length;i++)if(M.cats[i].k===k)return M.cats[i];return null}
 
@@ -97,26 +97,59 @@ function renderFavs(){
     if(!grid.children.length)grid.innerHTML='<div class="empty">الكتب دي مش موجودة في الكتالوج.</div>';
   }).catch(function(){grid.innerHTML='<div class="empty">تعذر تحميل المفضلة</div>'});
 }
+function isLatin(t){return !/[\u0600-\u06FF]/.test(t||'')}
+function buildIndex(list){
+  if(cache.sx&&cache.sx.length===list.length)return cache.sx;
+  var a=new Array(list.length);
+  for(var i=0;i<list.length;i++){var b=list[i];a[i]=[b,norm(b[1]),norm(b[2]||'')]}
+  cache.sx=a;return a;
+}
 function renderSearch(q){
-  var h='<div class="searchbox"><input id="q" type="search" placeholder="ابحث باسم الكتاب أو المؤلف…" value="'+esc(q||'')+'" autocomplete="off"></div><div id="res"></div>';
-  if(!document.getElementById('q'))view.innerHTML=h; else document.getElementById('q').value=q||'';
+  var mode=cache.smode||'all';
+  var h='<div class="searchbox"><input id="q" type="search" placeholder="ابحث باسم الكتاب أو المؤلف…" value="'+esc(q||'')+'" autocomplete="off"></div>'
+   +'<div class="sfilter"><button data-m="all" class="'+(mode==='all'?'on':'')+'">الكل</button>'
+   +'<button data-m="title" class="'+(mode==='title'?'on':'')+'">عنوان</button>'
+   +'<button data-m="author" class="'+(mode==='author'?'on':'')+'">مؤلف</button></div><div id="res"></div>';
+  if(!document.getElementById('q'))view.innerHTML=h; else{document.getElementById('q').value=q||'';var bs=view.querySelectorAll('.sfilter button');for(var i=0;i<bs.length;i++)bs[i].className=bs[i].getAttribute('data-m')===mode?'on':''}
   var input=document.getElementById('q'), res=document.getElementById('res'), t=null;
-  input.oninput=function(){clearTimeout(t);t=setTimeout(function(){doSearch(input.value)},200)};
+  input.oninput=function(){clearTimeout(t);t=setTimeout(function(){doSearch(input.value)},180)};
+  var flt=view.querySelector('.sfilter');
+  if(flt)flt.onclick=function(e){var b=e.target.closest('button');if(!b)return;cache.smode=b.getAttribute('data-m');renderSearch(input.value)};
   doSearch(q||'');
   function doSearch(val){
     var nq=norm(val);
-    if(nq.length<2){res.innerHTML='<div class="empty">اكتب حرفين على الأقل.<br>البحث بيغطي كل الكتالوج ('+M.total.toLocaleString('en-US')+' كتاب).</div>';return}
+    if(nq.length<2){res.innerHTML='<div class="empty">اكتب حرفين على الأقل.<br>البحث بيغطي كل الكتالوج ('+M.total.toLocaleString('en-US')+' كتاب) في العناوين وأسماء المؤلفين.</div>';return}
     res.innerHTML='<div class="loading">بيدوّر…</div>';
-    var key=nq.replace(/^ال/,'').charAt(0);
-    var idx=M.letters.indexOf(key); if(idx<0)idx=M.letters.length;
     (cache.search?Promise.resolve(cache.search):get('data/fav.json').then(function(rows){cache.search=rows;return rows})).then(function(list){
       if(input.value!==val||!res.isConnected)return;
-      var out=[];
-      for(var i=0;i<list.length&&out.length<60;i++){var b=list[i];if(norm(b[1]).indexOf(nq)>=0||norm(b[2]).indexOf(nq)>=0)out.push(b)}
-      if(!out.length){res.innerHTML='<div class="empty">مفيش نتايج لـ«'+esc(val)+'».</div>';return}
-      var html='<h2 class="sec">نتايج البحث <span class="more">'+out.length+'</span></h2><div class="grid">';
-      out.forEach(function(b){html+=card(b,b[3])});
-      res.innerHTML=html+'</div>';
+      var idx=buildIndex(list);
+      var exact=[],start=[],has=[],auth={},order=[];
+      for(var i=0;i<idx.length;i++){
+        var b=idx[i][0],nt=idx[i][1],na=idx[i][2];
+        if(mode!=='author'){
+          if(nt===nq)exact.push(b);
+          else if(nt.indexOf(nq)===0)start.push(b);
+          else if(nt.indexOf(nq)>=0)has.push(b);
+        }
+        if(mode!=='title'&&na&&na.indexOf(nq)>=0){
+          var k=na;
+          if(!auth[k]){auth[k]={name:b[2]||'',n:0,books:[]};order.push(k)}
+          auth[k].n++; if(auth[k].books.length<120)auth[k].books.push(b);
+        }
+      }
+      var best=null;
+      for(var i=0;i<order.length;i++){var g=auth[order[i]];if(!best||g.n>best.n)best=g}
+      var tOut=exact.concat(start,has).slice(0,60);
+      if(!tOut.length&&!best){res.innerHTML='<div class="empty">مفيش نتايج لـ«'+esc(val)+'».</div>';return}
+      var html='';
+      var sum=[];
+      if(tOut.length)sum.push(tOut.length+' نتيجة في العناوين');
+      if(best)sum.push(best.n+' كتاب للمؤلف');
+      html+='<div class="smeta">بتدوّر في '+(mode==='title'?'العناوين':mode==='author'?'المؤلفين':'العناوين والمؤلفين')+' — '+sum.join(' · ')+'</div>';
+      var tSec=tOut.length?('<h2 class="sec">نتايج في العناوين <span class="more">'+tOut.length+'</span></h2><div class="grid">'+tOut.map(function(b){return card(b,b[3])}).join('')+'</div>'):'';
+      var aSec=best?('<div class="acard"><div class="ava">👤</div><div><b>'+esc(best.name)+'</b><span>'+best.n+' كتاب</span></div></div><h2 class="sec">كتب '+esc(best.name)+' <span class="more">'+best.n+'</span></h2><div class="grid">'+best.books.map(function(b){return card(b,b[3])}).join('')+'</div>'):'';
+      html+=(exact.length?tSec+aSec:aSec+tSec);
+      res.innerHTML=html;
     }).catch(function(){res.innerHTML='<div class="empty">تعذر البحث</div>'});
   }
 }
@@ -126,17 +159,41 @@ function renderBook(id){
     var b=null;for(var i=0;i<all.length;i++)if(all[i][0]===id){b=all[i];break}
     if(!b){view.innerHTML='<div class="empty">الكتاب مش موجود</div>';return}
     var c=catByKey(b[3])||{n:'كتاب',i:'📚',k:'general'};
-    view.innerHTML='<div class="bookwrap"><div class="hero">'+cover(b[0],b[1])+'<div><h1>'+esc(b[1])+'</h1><div class="meta">'+(b[2]?'✍️ '+esc(b[2])+'<br>':'')+(b[4]?'📅 '+esc(b[4])+'<br>':'')+'📚 '+esc(c.n)+'</div><div class="tag">'+(isHd(id)?'PDF من الناشر':(isWs(id)?'نص كامل على ويكي مصدر':(isSh(id)?'نص كامل على المكتبة الشاملة':(isHt(id)?'كتاب كامل على HathiTrust':'كتاب كامل على أرشيف الإنترنت'))))+'</div></div></div><div class="btns"><button class="btn primary" id="read">📖 اقرأ الكتاب الآن</button><button class="btn ghost" id="fav">'+(isFav(id)?'★ في المفضلة':'☆ أضف للمفضلة')+'</button></div><div class="meta" style="margin-top:16px;font-size:12px">المصدر: '+(isHd(id)?'هنداوي / صفحات، PDF متاح من الناشر':(isWs(id)?'ويكي مصدر العربي، نص ملك عام':(isSh(id)?'المكتبة الشاملة، نص كامل لمؤلف متوفى قبل 1955':(isHt(id)?'HathiTrust، ملك عام عالمي (حقوق pd)':'أرشيف الإنترنت، ملك عام أو رخصة مفتوحة (علامة ملك عام أو CC0 أو نشر قبل 1929)'))))+'.</div></div>';
+    view.innerHTML='<div class="bookwrap"><div class="hero">'+cover(b[0],b[1])+'<div><h1>'+esc(b[1])+'</h1>'+(isLatin(b[1])?'<div class="lat">العنوان في فهرس HathiTrust بالحروف اللاتينية</div>':'')+'<div class="meta">'+(b[2]?'✍️ '+esc(b[2])+'<br>':'')+(b[4]?'📅 '+esc(b[4])+'<br>':'')+'📚 '+esc(c.n)+'</div><div class="tag">'+(isHd(id)?'PDF من الناشر':(isWs(id)?'نص كامل على ويكي مصدر':(isSh(id)?'نص كامل على المكتبة الشاملة':(isHt(id)?'كتاب كامل على HathiTrust':'كتاب كامل على أرشيف الإنترنت'))))+'</div></div></div><div class="btns"><button class="btn primary" id="read">📖 اقرأ الكتاب الآن</button><button class="btn ghost" id="fav">'+(isFav(id)?'★ في المفضلة':'☆ أضف للمفضلة')+'</button></div><div class="meta" style="margin-top:16px;font-size:12px">المصدر: '+(isHd(id)?'هنداوي / صفحات، PDF متاح من الناشر':(isWs(id)?'ويكي مصدر العربي، نص ملك عام':(isSh(id)?'المكتبة الشاملة، نص كامل لمؤلف متوفى قبل 1955':(isHt(id)?'HathiTrust، ملك عام عالمي (حقوق pd)':'أرشيف الإنترنت، ملك عام أو رخصة مفتوحة (علامة ملك عام أو CC0 أو نشر قبل 1929)'))))+'.</div></div>';
     document.getElementById('read').onclick=function(){if(isHd(id)){window.open('https://downloads.hindawi.org/books/'+encodeURIComponent(id.slice(2))+'.pdf','_blank');}else if(isWs(id)){window.open('https://ar.wikisource.org/?curid='+id.slice(2),'_blank');}else if(isSh(id)){window.open(shUrl(id),'_blank');}else if(isHt(id)){window.open(htUrl(id),'_blank');}else{openReader(id,b[1])}};
     document.getElementById('fav').onclick=function(){var added=setFav(id);this.textContent=added?'★ في المفضلة':'☆ أضف للمفضلة'};
   }).catch(function(){view.innerHTML='<div class="empty">تعذر فتح الكتاب</div>'});
 }
+function readerUrl(id){
+  if(isHd(id))return 'https://downloads.hindawi.org/books/'+encodeURIComponent(id.slice(2))+'.pdf';
+  if(isWs(id))return wsUrl(id);
+  if(isSh(id))return shUrl(id);
+  if(isHt(id))return htUrl(id);
+  return 'https://archive.org/embed/'+encodeURIComponent(id);
+}
 function openReader(id,title){
+  var url=readerUrl(id);
+  var kind=isHd(id)?'hd':isWs(id)?'ws':isSh(id)?'sh':isHt(id)?'ht':'ia';
   var d=document.createElement('div');d.className='reader';
-  var src=isHd(id)?('https://downloads.hindawi.org/books/'+encodeURIComponent(id.slice(2))+'.pdf'):('https://archive.org/embed/'+encodeURIComponent(id));
-  d.innerHTML='<div class="rbar"><button id="close">✕ رجوع</button><div class="t">'+esc(title||'')+'</div></div><iframe src="'+src+'" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe>';
+  var bar='<div class="rbar"><button id="close">✕ رجوع</button><div class="t">'+esc(title||'')+'</div><a class="ropen" href="'+esc(url)+'" target="_blank" rel="noopener">↗ افتح الكتاب</a></div>';
+  var body='';
+  if(kind==='ht'){
+    body='<div class="rnote"><b>الكتاب بيفتح في موقع HathiTrust</b><p>مكتبة HathiTrust بتمنع عرض كتبها جوه تطبيقات تانية، فبنفتحه في تاب جديد.</p><a class="btn primary" href="'+esc(url)+'" target="_blank" rel="noopener">افتح الكتاب في تاب جديد</a></div>';
+  }else if(kind==='hd'){
+    body='<object class="pdfobj" data="'+esc(url)+'" type="application/pdf"><div class="rnote"><b>المتصفح مش بيعرض PDF جوه الصفحة</b><p>افتح الملف في تاب جديد أو نزّله.</p><a class="btn primary" href="'+esc(url)+'" target="_blank" rel="noopener">افتح الـPDF</a></div></object>';
+  }else{
+    body='<iframe id="rframe" src="'+esc(url)+'" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe><div class="rnote hide" id="rfb"><b>الكتاب مش ظاهر جوه التطبيق؟</b><p>المصدر ده ممكن يمنع العرض جوه التطبيقات.</p><a class="btn primary" href="'+esc(url)+'" target="_blank" rel="noopener">افتح الكتاب في تاب جديد</a></div>';
+  }
+  d.innerHTML=bar+body;
   document.body.appendChild(d);
   d.querySelector('#close').onclick=function(){history.back()};
+  if(kind==='ht'){try{window.open(url,'_blank','noopener')}catch(e){}}
+  var fb=d.querySelector('#rfb');
+  if(fb){
+    var fr=d.querySelector('#rframe'),ok=false;
+    if(fr)fr.onload=function(){ok=true};
+    setTimeout(function(){if(!ok&&fb)fb.classList.remove('hide')},9000);
+  }
   history.pushState({v:'reader'},'','#/read/'+id);
   stack.push({v:'reader',id:id,title:title});
 }
