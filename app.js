@@ -30,7 +30,11 @@ function coverUrl(id){return isHd(id)?('https://downloads.hindawi.org/covers/304
 function isHd(id){return /^hd[0-9]{8}$/.test(id)}
 function isWs(id){return /^ws[0-9]+$/.test(id)}
 function isSh(id){return /^sh[0-9]+$/.test(id)}
-function cover(id,title){var img=(isWs(id)||isSh(id))?'':'<img loading="lazy" decoding="async" alt="" src="'+coverUrl(id)+'" onload="this.style.opacity=1" onerror="this.remove()" style="opacity:0;transition:opacity .25s">';return '<div class="cv"><div class="fb">'+esc(title.slice(0,60))+'</div>'+img+'</div>'}
+function isHt(id){return id.slice(0,2)==='ht' && id.length>10}
+function htUrl(id){return 'https://babel.hathitrust.org/cgi/pt?id='+encodeURIComponent(decodeURIComponent(id.slice(2).replace(/_/g,'%')))}
+function shUrl(id){return 'https://shamela.ws/book/'+id.slice(2)}
+function wsUrl(id){return 'https://ar.wikisource.org/?curid='+id.slice(2)}
+function cover(id,title){var img=(isWs(id)||isSh(id)||isHt(id))?'':'<img loading="lazy" decoding="async" alt="" src="'+coverUrl(id)+'" onload="this.style.opacity=1" onerror="this.remove()" style="opacity:0;transition:opacity .25s">';return '<div class="cv"><div class="fb">'+esc(title.slice(0,60))+'</div>'+img+'</div>'}
 function card(b,catKey){var c=catKey||b[3];return '<a class="bcard" href="#/book/'+encodeURIComponent(b[0])+'" data-book="'+esc(b[0])+'">'+cover(b[0],b[1])+'<div class="tt">'+esc(b[1])+'</div><div class="au">'+esc(b[2]||'')+'</div></a>'}
 function get(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function catByKey(k){for(var i=0;i<M.cats.length;i++)if(M.cats[i].k===k)return M.cats[i];return null}
@@ -121,8 +125,8 @@ function renderBook(id){
     var b=null;for(var i=0;i<all.length;i++)if(all[i][0]===id){b=all[i];break}
     if(!b){view.innerHTML='<div class="empty">الكتاب مش موجود</div>';return}
     var c=catByKey(b[3])||{n:'كتاب',i:'📚',k:'general'};
-    view.innerHTML='<div class="bookwrap"><div class="hero">'+cover(b[0],b[1])+'<div><h1>'+esc(b[1])+'</h1><div class="meta">'+(b[2]?'✍️ '+esc(b[2])+'<br>':'')+(b[4]?'📅 '+esc(b[4])+'<br>':'')+'📚 '+esc(c.n)+'</div><div class="tag">'+(isHd(id)?'PDF من الناشر':(isWs(id)?'نص كامل على ويكي مصدر':(isSh(id)?'نص كامل على المكتبة الشاملة':'قارئ المصدر')))+'</div></div></div><div class="btns"><button class="btn primary" id="read">📖 اقرأ الكتاب الآن</button><button class="btn ghost" id="fav">'+(isFav(id)?'★ في المفضلة':'☆ أضف للمفضلة')+'</button></div><div class="meta" style="margin-top:16px;font-size:12px">المصدر: '+(isHd(id)?'هنداوي / صفحات، PDF متاح من الناشر':(isWs(id)?'ويكي مصدر العربي، نص ملك عام':(isSh(id)?'المكتبة الشاملة، نص كامل لمؤلف متوفى قبل 1955':'Internet Archive، تحقق المحتوى والترخيص غير مكتمل')))+'.</div></div>';
-    document.getElementById('read').onclick=function(){if(isHd(id)){window.open('https://downloads.hindawi.org/books/'+encodeURIComponent(id.slice(2))+'.pdf','_blank');}else if(isWs(id)){window.open('https://ar.wikisource.org/?curid='+id.slice(2),'_blank');}else if(isSh(id)){window.open('https://shamela.ws/book/'+id.slice(2),'_blank');}else{openReader(id,b[1])}};
+    view.innerHTML='<div class="bookwrap"><div class="hero">'+cover(b[0],b[1])+'<div><h1>'+esc(b[1])+'</h1><div class="meta">'+(b[2]?'✍️ '+esc(b[2])+'<br>':'')+(b[4]?'📅 '+esc(b[4])+'<br>':'')+'📚 '+esc(c.n)+'</div><div class="tag">'+(isHd(id)?'PDF من الناشر':(isWs(id)?'نص كامل على ويكي مصدر':(isSh(id)?'نص كامل على المكتبة الشاملة':(isHt(id)?'كتاب كامل على HathiTrust':'قارئ المصدر'))))+'</div></div></div><div class="btns"><button class="btn primary" id="read">📖 اقرأ الكتاب الآن</button><button class="btn ghost" id="fav">'+(isFav(id)?'★ في المفضلة':'☆ أضف للمفضلة')+'</button></div><div class="meta" style="margin-top:16px;font-size:12px">المصدر: '+(isHd(id)?'هنداوي / صفحات، PDF متاح من الناشر':(isWs(id)?'ويكي مصدر العربي، نص ملك عام':(isSh(id)?'المكتبة الشاملة، نص كامل لمؤلف متوفى قبل 1955':(isHt(id)?'HathiTrust، ملك عام عالمي (حقوق pd)':'Internet Archive، تحقق المحتوى والترخيص غير مكتمل'))))+'.</div></div>';
+    document.getElementById('read').onclick=function(){if(isHd(id)){window.open('https://downloads.hindawi.org/books/'+encodeURIComponent(id.slice(2))+'.pdf','_blank');}else if(isWs(id)){window.open('https://ar.wikisource.org/?curid='+id.slice(2),'_blank');}else if(isSh(id)){window.open(shUrl(id),'_blank');}else if(isHt(id)){window.open(htUrl(id),'_blank');}else{openReader(id,b[1])}};
     document.getElementById('fav').onclick=function(){var added=setFav(id);this.textContent=added?'★ في المفضلة':'☆ أضف للمفضلة'};
   }).catch(function(){view.innerHTML='<div class="empty">تعذر فتح الكتاب</div>'});
 }
