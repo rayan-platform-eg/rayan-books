@@ -26,8 +26,8 @@ var IC={
 function icon(k){return IC[k]||IC.general}
 
 function esc(s){return (s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function coverUrl(id){return id.slice(0,2)==='hd'?('https://downloads.hindawi.org/covers/304x406/'+encodeURIComponent(id.slice(2))+'.jpg'):('https://archive.org/services/img/'+encodeURIComponent(id))}
-function isHd(id){return id.slice(0,2)==='hd'}
+function coverUrl(id){return isHd(id)?('https://downloads.hindawi.org/covers/304x406/'+encodeURIComponent(id.slice(2))+'.jpg'):('https://archive.org/services/img/'+encodeURIComponent(id))}
+function isHd(id){return /^hd[0-9]{8}$/.test(id)}
 function cover(id,title){return '<div class="cv"><div class="fb">'+esc(title.slice(0,60))+'</div><img loading="lazy" decoding="async" alt="" src="'+coverUrl(id)+'" onload="this.style.opacity=1" onerror="this.remove()" style="opacity:0;transition:opacity .25s"></div>'}
 function card(b,catKey){var c=catKey||b[3];return '<a class="bcard" href="#/book/'+encodeURIComponent(b[0])+'" data-book="'+esc(b[0])+'">'+cover(b[0],b[1])+'<div class="tt">'+esc(b[1])+'</div><div class="au">'+esc(b[2]||'')+'</div></a>'}
 function get(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
@@ -51,15 +51,15 @@ function renderCats(){
 function renderCat(k){
   var c=catByKey(k); if(!c){view.innerHTML='<div class="empty">القسم غير موجود</div>';return}
   view.innerHTML='<h2 class="sec">'+icon(c.k)+' '+esc(c.n)+' <span class="more">'+c.n_count.toLocaleString('en-US')+'</span></h2><div class="grid" id="grid"></div><div id="sent"></div>';
-  var grid=document.getElementById('grid'), page=0, done=false;
+  var grid=document.getElementById('grid'), page=0, done=false, busy=false, sentinel=document.getElementById('sent');
   function loadMore(){
-    if(done||loadingCat[k+page])return; loadingCat[k+page]=1;
+    if(done||busy||!grid.isConnected)return; busy=true;
     get('data/c/'+k+'-'+page+'.json').then(function(list){
-      list.forEach(function(b){grid.insertAdjacentHTML('beforeend',card(b,k))});
-      page++; if(list.length<CHUNK){done=true;document.getElementById('sent').innerHTML='<div class="loading">خلصت '+c.n_count.toLocaleString('en-US')+' كتاب في '+esc(c.n)+'</div>'}
-      else document.getElementById('sent').innerHTML='';
+      busy=false;if(!grid.isConnected)return;list.forEach(function(b){grid.insertAdjacentHTML('beforeend',card(b,k))});
+      page++; if(list.length<CHUNK){done=true;sentinel.innerHTML='<div class="loading">خلصت '+c.n_count.toLocaleString('en-US')+' كتاب في '+esc(c.n)+'</div>'}
+      else sentinel.innerHTML='';
       io();
-    }).catch(function(){done=true});
+    }).catch(function(){busy=false;done=true;sentinel.innerHTML='<div class="empty">تعذر تحميل المزيد</div>'});
   }
   var sentinel=document.getElementById('sent');
   var obs=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)loadMore()})},{rootMargin:'600px'}):null;
@@ -68,14 +68,14 @@ function renderCat(k){
 }
 function renderEgypt(){
   view.innerHTML='<div class="egbanner"><b>كنوز مصر</b><span>'+M.egypt+' كتاب لمؤلفين مصريين أو كتب عن مصر</span></div><div class="grid" id="grid"></div><div id="sent"></div>';
-  var grid=document.getElementById('grid'), page=0, done=false;
+  var grid=document.getElementById('grid'), page=0, done=false, busy=false, sentinel=document.getElementById('sent');
   function load(){
-    if(done)return;
+    if(done||busy||!grid.isConnected)return; busy=true;
     get('data/e/'+page+'.json').then(function(list){
-      list.forEach(function(b){grid.insertAdjacentHTML('beforeend',card(b,b[3]))});
-      page++; if(list.length<CHUNK){done=true;document.getElementById('sent').innerHTML='<div class="loading">خلصت '+M.egypt.toLocaleString('en-US')+' كتاب</div>'}
+      busy=false;if(!grid.isConnected)return;list.forEach(function(b){grid.insertAdjacentHTML('beforeend',card(b,b[3]))});
+      page++; if(list.length<CHUNK){done=true;sentinel.innerHTML='<div class="loading">خلصت '+M.egypt.toLocaleString('en-US')+' كتاب</div>'}
       if(!done){var s=document.getElementById('sent');var ob=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){ob.disconnect();load()}})},{rootMargin:'600px'});ob.observe(s)}
-    }).catch(function(){done=true});
+    }).catch(function(){busy=false;done=true;sentinel.innerHTML='<div class="empty">تعذر تحميل المزيد</div>'});
   }
   load();
 }
@@ -102,10 +102,11 @@ function renderSearch(q){
     res.innerHTML='<div class="loading">بيدوّر…</div>';
     var key=nq.replace(/^ال/,'').charAt(0);
     var idx=M.letters.indexOf(key); if(idx<0)idx=M.letters.length;
-    get('data/s/'+idx+'.json').then(function(list){
+    (cache.search?Promise.resolve(cache.search):get('data/fav.json').then(function(rows){cache.search=rows;return rows})).then(function(list){
+      if(input.value!==val||!res.isConnected)return;
       var out=[];
       for(var i=0;i<list.length&&out.length<60;i++){var b=list[i];if(norm(b[1]).indexOf(nq)>=0||norm(b[2]).indexOf(nq)>=0)out.push(b)}
-      if(!out.length){res.innerHTML='<div class="empty">مفيش نتايج لـ«'+esc(val)+'» في قسم حرف «'+esc(key)+'».</div>';return}
+      if(!out.length){res.innerHTML='<div class="empty">مفيش نتايج لـ«'+esc(val)+'».</div>';return}
       var html='<h2 class="sec">نتايج البحث <span class="more">'+out.length+'</span></h2><div class="grid">';
       out.forEach(function(b){html+=card(b,b[3])});
       res.innerHTML=html+'</div>';
@@ -118,7 +119,7 @@ function renderBook(id){
     var b=null;for(var i=0;i<all.length;i++)if(all[i][0]===id){b=all[i];break}
     if(!b){view.innerHTML='<div class="empty">الكتاب مش موجود</div>';return}
     var c=catByKey(b[3])||{n:'كتاب',i:'📚',k:'general'};
-    view.innerHTML='<div class="bookwrap"><div class="hero">'+cover(b[0],b[1])+'<div><h1>'+esc(b[1])+'</h1><div class="meta">'+(b[2]?'✍️ '+esc(b[2])+'<br>':'')+(b[4]?'📅 '+esc(b[4])+'<br>':'')+'📚 '+esc(c.n)+'</div><div class="tag">📖 يُقرأ داخل التطبيق</div></div></div><div class="btns"><button class="btn primary" id="read">📖 اقرأ الكتاب الآن</button><button class="btn ghost" id="fav">'+(isFav(id)?'★ في المفضلة':'☆ أضف للمفضلة')+'</button></div><div class="meta" style="margin-top:16px;font-size:12px">المصدر: Internet Archive — نسخة مفتوحة قانونيًا.</div></div>';
+    view.innerHTML='<div class="bookwrap"><div class="hero">'+cover(b[0],b[1])+'<div><h1>'+esc(b[1])+'</h1><div class="meta">'+(b[2]?'✍️ '+esc(b[2])+'<br>':'')+(b[4]?'📅 '+esc(b[4])+'<br>':'')+'📚 '+esc(c.n)+'</div><div class="tag">'+(isHd(id)?'PDF من الناشر':'قارئ المصدر')+'</div></div></div><div class="btns"><button class="btn primary" id="read">📖 اقرأ الكتاب الآن</button><button class="btn ghost" id="fav">'+(isFav(id)?'★ في المفضلة':'☆ أضف للمفضلة')+'</button></div><div class="meta" style="margin-top:16px;font-size:12px">المصدر: '+(isHd(id)?'هنداوي / صفحات، PDF متاح من الناشر':'Internet Archive، تحقق المحتوى والترخيص غير مكتمل')+'.</div></div>';
     document.getElementById('read').onclick=function(){if(isHd(id)){window.open('https://downloads.hindawi.org/books/'+encodeURIComponent(id.slice(2))+'.pdf','_blank');}else{openReader(id,b[1])}};
     document.getElementById('fav').onclick=function(){var added=setFav(id);this.textContent=added?'★ في المفضلة':'☆ أضف للمفضلة'};
   }).catch(function(){view.innerHTML='<div class="empty">تعذر فتح الكتاب</div>'});
@@ -159,9 +160,9 @@ function urlFor(s){
   if(s.v==='cats')return '#/cats';
   return '#/';
 }
-window.addEventListener('popstate',function(){
+window.addEventListener('popstate',function(event){
   if(stack.length>1)stack.pop();
-  render(stack[stack.length-1]);
+  render((event&&event.state)||stack[stack.length-1]);
 });
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-go]');
@@ -171,13 +172,14 @@ document.addEventListener('click',function(e){
     else if(g==='egypt')go({v:'egypt'});
     else if(g==='favs')go({v:'favs'});
     return}
+  var ca=e.target.closest('a[href^="#/cat/"]');if(ca){e.preventDefault();go({v:'cat',k:ca.getAttribute('href').slice(6)});return}
   var a=e.target.closest('a[data-book]');
   if(a){e.preventDefault();go({v:'book',id:a.dataset.book});return}
 });
 document.getElementById('goSearch').onclick=function(){go({v:'search',q:''})};
 fetch('data/manifest.json').then(function(r){return r.json()}).then(function(m){
   M=m;
-  statsEl.innerHTML='<span class="pill">'+m.total.toLocaleString('en-US')+' كتاب</span><span class="pill">🇪🇬 '+m.egypt.toLocaleString('en-US')+' مصري</span><span class="pill">كلها متحققة</span>';
+  statsEl.innerHTML='<span class="pill">'+m.total.toLocaleString('en-US')+' كتاب</span><span class="pill">🇪🇬 '+m.egypt.toLocaleString('en-US')+' مصري</span><span class="pill">كتب من مصادر متعددة</span>';
   var route=location.hash;
   if(route.indexOf('#/cat/')===0){var k=route.slice(6);stack=[{v:'home'},{v:'cat',k:k}];render(stack[1]);history.replaceState({v:'cat',k:k},'','#/cat/'+k)}
   else if(route.indexOf('#/book/')===0){var id=decodeURIComponent(route.slice(7));stack=[{v:'home'},{v:'book',id:id}];render(stack[1])}
