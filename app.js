@@ -119,7 +119,7 @@ function renderBook(id){
     if(!b){view.innerHTML='<div class="empty">الكتاب مش موجود</div>';return}
     var c=catByKey(b[3])||{n:'كتاب',i:'📚',k:'general'};
     view.innerHTML='<div class="bookwrap"><div class="hero">'+cover(b[0],b[1])+'<div><h1>'+esc(b[1])+'</h1><div class="meta">'+(b[2]?'✍️ '+esc(b[2])+'<br>':'')+(b[4]?'📅 '+esc(b[4])+'<br>':'')+'📚 '+esc(c.n)+'</div><div class="tag">📖 يُقرأ داخل التطبيق</div></div></div><div class="btns"><button class="btn primary" id="read">📖 اقرأ الكتاب الآن</button><button class="btn ghost" id="fav">'+(isFav(id)?'★ في المفضلة':'☆ أضف للمفضلة')+'</button></div><div class="meta" style="margin-top:16px;font-size:12px">المصدر: Internet Archive — نسخة مفتوحة قانونيًا.</div></div>';
-    document.getElementById('read').onclick=function(){openReader(id,b[1])};
+    document.getElementById('read').onclick=function(){if(isHd(id)){window.open('https://downloads.hindawi.org/books/'+encodeURIComponent(id.slice(2))+'.pdf','_blank');}else{openReader(id,b[1])}};
     document.getElementById('fav').onclick=function(){var added=setFav(id);this.textContent=added?'★ في المفضلة':'☆ أضف للمفضلة'};
   }).catch(function(){view.innerHTML='<div class="empty">تعذر فتح الكتاب</div>'});
 }
