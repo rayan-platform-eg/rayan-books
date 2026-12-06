@@ -35,7 +35,7 @@ h2.sec .more{margin-inline-start:auto;font-size:12.5px;color:#7C5CFF;font-weight
 @media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}.cats{grid-template-columns:repeat(3,1fr)}}
 .bcard{display:block;min-width:0}
 .cv{position:relative;width:100%;aspect-ratio:2/3;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#7C5CFF,#FF4FA3);box-shadow:0 8px 18px rgba(36,27,58,.16)}
-.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.cv img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
 .cv .fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-weight:800;font-size:13px;line-height:1.45;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.25);background:linear-gradient(135deg,#7C5CFF,#FF4FA3 60%,#FF9F1C)}
 .bcard .tt{overflow-wrap:anywhere;font-size:12.8px;font-weight:700;margin-top:7px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bcard .au{max-width:100%;font-size:11.5px;color:#6b6482;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
