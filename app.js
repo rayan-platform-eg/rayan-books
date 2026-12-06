@@ -36,25 +36,25 @@ function renderHome(){
   h+='<h2 class="sec">الأكثر قراءة <span class="more" data-go="cats">كل الأقسام</span></h2><div class="hrow">';
   M.featured.forEach(function(b){h+=card(b)});
   h+='</div><h2 class="sec">🗂️ الأقسام</h2><div class="cats">';
-  M.cats.forEach(function(c){h+='<a class="catcard" href="#/cat/'+c.k+'" style="background:linear-gradient(135deg,'+c.c+', '+shade(c.c)+')"><div class="ic">'+c.i+'</div><div class="nm">'+esc(c.n)+'</div><div class="ct">'+c.n_count.toLocaleString('ar-EG')+' كتاب</div></a>'});
+  M.cats.forEach(function(c){h+='<a class="catcard" href="#/cat/'+c.k+'" style="background:linear-gradient(135deg,'+c.c+', '+shade(c.c)+')"><div class="ic">'+c.i+'</div><div class="nm">'+esc(c.n)+'</div><div class="ct">'+c.n_count.toLocaleString('en-US')+' كتاب</div></a>'});
   h+='</div>';
   view.innerHTML=h;
 }
 function shade(hex){var n=parseInt(hex.slice(1),16),r=(n>>16)-40,g=((n>>8)&255)-30,b=(n&255)+30;r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
 function renderCats(){
   var h='<h2 class="sec">كل الأقسام</h2><div class="cats">';
-  M.cats.forEach(function(c){h+='<a class="catcard" href="#/cat/'+c.k+'" style="background:linear-gradient(135deg,'+c.c+', '+shade(c.c)+')"><div class="ic">'+c.i+'</div><div class="nm">'+esc(c.n)+'</div><div class="ct">'+c.n_count.toLocaleString('ar-EG')+' كتاب</div></a>'});
+  M.cats.forEach(function(c){h+='<a class="catcard" href="#/cat/'+c.k+'" style="background:linear-gradient(135deg,'+c.c+', '+shade(c.c)+')"><div class="ic">'+c.i+'</div><div class="nm">'+esc(c.n)+'</div><div class="ct">'+c.n_count.toLocaleString('en-US')+' كتاب</div></a>'});
   view.innerHTML=h+'</div>';
 }
 function renderCat(k){
   var c=catByKey(k); if(!c){view.innerHTML='<div class="empty">القسم غير موجود</div>';return}
-  view.innerHTML='<h2 class="sec">'+icon(c.k)+' '+esc(c.n)+' <span class="more">'+c.n_count.toLocaleString('ar-EG')+'</span></h2><div class="grid" id="grid"></div><div id="sent"></div>';
+  view.innerHTML='<h2 class="sec">'+icon(c.k)+' '+esc(c.n)+' <span class="more">'+c.n_count.toLocaleString('en-US')+'</span></h2><div class="grid" id="grid"></div><div id="sent"></div>';
   var grid=document.getElementById('grid'), page=0, done=false;
   function loadMore(){
     if(done||loadingCat[k+page])return; loadingCat[k+page]=1;
     get('data/c/'+k+'-'+page+'.json').then(function(list){
       list.forEach(function(b){grid.insertAdjacentHTML('beforeend',card(b,k))});
-      page++; if(list.length<CHUNK){done=true;document.getElementById('sent').innerHTML='<div class="loading">خلصت '+c.n_count.toLocaleString('ar-EG')+' كتاب في '+esc(c.n)+'</div>'}
+      page++; if(list.length<CHUNK){done=true;document.getElementById('sent').innerHTML='<div class="loading">خلصت '+c.n_count.toLocaleString('en-US')+' كتاب في '+esc(c.n)+'</div>'}
       else document.getElementById('sent').innerHTML='';
       io();
     }).catch(function(){done=true});
@@ -71,7 +71,7 @@ function renderEgypt(){
     if(done)return;
     get('data/e/'+page+'.json').then(function(list){
       list.forEach(function(b){grid.insertAdjacentHTML('beforeend',card(b,b[3]))});
-      page++; if(list.length<CHUNK){done=true;document.getElementById('sent').innerHTML='<div class="loading">خلصت '+M.egypt.toLocaleString('ar-EG')+' كتاب</div>'}
+      page++; if(list.length<CHUNK){done=true;document.getElementById('sent').innerHTML='<div class="loading">خلصت '+M.egypt.toLocaleString('en-US')+' كتاب</div>'}
       if(!done){var s=document.getElementById('sent');var ob=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){ob.disconnect();load()}})},{rootMargin:'600px'});ob.observe(s)}
     }).catch(function(){done=true});
   }
@@ -96,7 +96,7 @@ function renderSearch(q){
   doSearch(q||'');
   function doSearch(val){
     var nq=norm(val);
-    if(nq.length<2){res.innerHTML='<div class="empty">اكتب حرفين على الأقل.<br>البحث بيغطي كل الكتالوج ('+M.total.toLocaleString('ar-EG')+' كتاب).</div>';return}
+    if(nq.length<2){res.innerHTML='<div class="empty">اكتب حرفين على الأقل.<br>البحث بيغطي كل الكتالوج ('+M.total.toLocaleString('en-US')+' كتاب).</div>';return}
     res.innerHTML='<div class="loading">بيدوّر…</div>';
     var key=nq.replace(/^ال/,'').charAt(0);
     var idx=M.letters.indexOf(key); if(idx<0)idx=M.letters.length;
@@ -174,7 +174,7 @@ document.addEventListener('click',function(e){
 document.getElementById('goSearch').onclick=function(){go({v:'search',q:''})};
 fetch('data/manifest.json').then(function(r){return r.json()}).then(function(m){
   M=m;
-  statsEl.innerHTML='<span class="pill">'+m.total.toLocaleString('ar-EG')+' كتاب</span><span class="pill">🇪🇬 '+m.egypt.toLocaleString('ar-EG')+' مصري</span><span class="pill">✅ كلها متحققة</span>';
+  statsEl.innerHTML='<span class="pill">'+m.total.toLocaleString('en-US')+' كتاب</span><span class="pill">🇪🇬 '+m.egypt.toLocaleString('en-US')+' مصري</span><span class="pill">كلها متحققة</span>';
   var route=location.hash;
   if(route.indexOf('#/cat/')===0){var k=route.slice(6);stack=[{v:'home'},{v:'cat',k:k}];render(stack[1]);history.replaceState({v:'cat',k:k},'','#/cat/'+k)}
   else if(route.indexOf('#/book/')===0){var id=decodeURIComponent(route.slice(7));stack=[{v:'home'},{v:'book',id:id}];render(stack[1])}
