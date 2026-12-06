@@ -1,4 +1,4 @@
-var C='rayan-lib-v3';
+var C='rayan-lib-v4';
 var SHELL=['./','./index.html','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./og-cover.jpg','./data/manifest.json','./data/fav.json'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(C).then(function(c){
