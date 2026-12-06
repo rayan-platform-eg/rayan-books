@@ -26,7 +26,9 @@ var IC={
 function icon(k){return IC[k]||IC.general}
 
 function esc(s){return (s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function cover(id,title){return '<div class="cv"><div class="fb">'+esc(title.slice(0,60))+'</div><img loading="lazy" decoding="async" alt="" src="https://archive.org/services/img/'+encodeURIComponent(id)+'" onload="this.style.opacity=1" onerror="this.remove()" style="opacity:0;transition:opacity .25s"></div>'}
+function coverUrl(id){return id.slice(0,2)==='hd'?('https://downloads.hindawi.org/covers/304x406/'+encodeURIComponent(id.slice(2))+'.jpg'):('https://archive.org/services/img/'+encodeURIComponent(id))}
+function isHd(id){return id.slice(0,2)==='hd'}
+function cover(id,title){return '<div class="cv"><div class="fb">'+esc(title.slice(0,60))+'</div><img loading="lazy" decoding="async" alt="" src="'+coverUrl(id)+'" onload="this.style.opacity=1" onerror="this.remove()" style="opacity:0;transition:opacity .25s"></div>'}
 function card(b,catKey){var c=catKey||b[3];return '<a class="bcard" href="#/book/'+encodeURIComponent(b[0])+'" data-book="'+esc(b[0])+'">'+cover(b[0],b[1])+'<div class="tt">'+esc(b[1])+'</div><div class="au">'+esc(b[2]||'')+'</div></a>'}
 function get(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function catByKey(k){for(var i=0;i<M.cats.length;i++)if(M.cats[i].k===k)return M.cats[i];return null}
@@ -123,7 +125,8 @@ function renderBook(id){
 }
 function openReader(id,title){
   var d=document.createElement('div');d.className='reader';
-  d.innerHTML='<div class="rbar"><button id="close">✕ رجوع</button><div class="t">'+esc(title||'')+'</div></div><iframe src="https://archive.org/embed/'+encodeURIComponent(id)+'" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe>';
+  var src=isHd(id)?('https://downloads.hindawi.org/books/'+encodeURIComponent(id.slice(2))+'.pdf'):('https://archive.org/embed/'+encodeURIComponent(id));
+  d.innerHTML='<div class="rbar"><button id="close">✕ رجوع</button><div class="t">'+esc(title||'')+'</div></div><iframe src="'+src+'" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe>';
   document.body.appendChild(d);
   d.querySelector('#close').onclick=function(){history.back()};
   history.pushState({v:'reader'},'','#/read/'+id);
