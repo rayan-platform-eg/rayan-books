@@ -36,7 +36,7 @@ function shUrl(id){return 'https://shamela.ws/book/'+id.slice(2)}
 function wsUrl(id){return 'https://ar.wikisource.org/?curid='+id.slice(2)}
 var BADCOV={"AAlexandrina-066201":1,"AAlexandrina-070258":1,"AAlexandrina-079503":1,"AAlexandrina-092114":1,"AAlexandrina-112406":1,"AAlexandrina-145860":1,"AAlexandrina-150349":1,"AAlexandrina-161424":1,"AAlexandrina-190189":1,"AAlexandrina-196423":1,"AAlexandrina-204333":1,"AAlexandrina-204334":1,"AAlexandrina-223838":1,"AAlexandrina-223839":1,"AAlexandrina-223841":1,"AAlexandrina-223970":1,"AAlexandrina-223971":1,"AAlexandrina-223972":1,"AlAhkamAlMareyaFeyShaanAlAradeyAlMesreya":1,"AlAtyanWaAlDaraebFeyAlQotrAlMisry":1,"AlBayanWaAlIrab":1,"AlFatawaAlMahdeya01":1,"AlFatawaAlMahdeya03":1,"AlFatawaAlMahdeya04":1,"AlFatawaAlMahdeya05":1,"AlFatawaAlMahdeya07":1,"AtharAlImaraFeyAgdathSaqara":1,"GuideToTheCairoMuseum":1,"MajmuatKhotabMohamedTalaatHarbBey":1,"QamusAlLoghaAlQebteyaAlMesreya01":1,"QamusAlLoghaAlQebteyaAlMesreya02":1,"QamusAlLoghaAlQebteyaAlMesreya03":1,"QisatAlTagerNorAlDeen":1,"SorakhAlBareea":1,"TaqrirAnMaliatMisr":1,"TarikhAlQanunFeyMisr":1,"TarikhMisrAlHadith":1,"TarweehAlnafsFeyMadinatAlShams":1,"Wajadilhum":1,"al-taan-fey-al-ahkam":1,"ljs286":1,"ljs388":1,"ljs486":1,"mscodex1895":1,"qararat-1914":1};
 function cover(id,title){var img=(isWs(id)||isSh(id)||isHt(id)||BADCOV[id])?'':'<img loading="lazy" decoding="async" alt="" src="'+coverUrl(id)+'" onload="this.style.opacity=1" onerror="this.remove()" style="opacity:0;transition:opacity .25s">';return '<div class="cv"><div class="fb">'+esc(title.slice(0,60))+'</div>'+img+'</div>'}
-function card(b,catKey){var c=catKey||b[3];return '<a class="bcard" href="#/book/'+encodeURIComponent(b[0])+'" data-book="'+esc(b[0])+'">'+cover(b[0],b[1])+'<div class="tt">'+esc(b[1])+'</div>'+(isLatin(b[1])?'<div class="lat">العنوان في فهرس HathiTrust بالحروف اللاتينية</div>':'')+'<div class="au">'+esc(b[2]||'')+'</div></a>'}
+function card(b,catKey){var c=catKey||b[3];return '<a class="bcard" href="#/book/'+encodeURIComponent(b[0])+'" data-book="'+esc(b[0])+'">'+cover(b[0],b[1])+'<div class="tt">'+esc(b[1])+'</div>'+(isLatin(b[1])?'<div class="lat">العنوان في فهرس HathiTrust بالحروف اللاتينية'+(b[5]?' — بالعربي: '+esc(b[5]):'')+'</div>':'')+'<div class="au">'+esc(b[2]||'')+'</div></a>'}
 function get(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function catByKey(k){for(var i=0;i<M.cats.length;i++)if(M.cats[i].k===k)return M.cats[i];return null}
 
@@ -101,7 +101,7 @@ function isLatin(t){return !/[\u0600-\u06FF]/.test(t||'')}
 function buildIndex(list){
   if(cache.sx&&cache.sx.length===list.length)return cache.sx;
   var a=new Array(list.length);
-  for(var i=0;i<list.length;i++){var b=list[i];a[i]=[b,norm(b[1]),norm(b[2]||'')]}
+  for(var i=0;i<list.length;i++){var b=list[i];a[i]=[b,norm(b[1]),norm(b[2]||''),norm(b[5]||'')]}
   cache.sx=a;return a;
 }
 function renderSearch(q){
@@ -125,13 +125,13 @@ function renderSearch(q){
       var idx=buildIndex(list);
       var exact=[],start=[],has=[],auth={},order=[];
       for(var i=0;i<idx.length;i++){
-        var b=idx[i][0],nt=idx[i][1],na=idx[i][2];
+        var b=idx[i][0],nt=idx[i][1],na=idx[i][2],nz=idx[i][3];
         if(mode!=='author'){
-          if(nt===nq)exact.push(b);
-          else if(nt.indexOf(nq)===0)start.push(b);
-          else if(nt.indexOf(nq)>=0)has.push(b);
+          if(nt===nq||nz===nq)exact.push(b);
+          else if(nt.indexOf(nq)===0||nz.indexOf(nq)===0)start.push(b);
+          else if(nt.indexOf(nq)>=0||nz.indexOf(nq)>=0)has.push(b);
         }
-        if(mode!=='title'&&na&&na.indexOf(nq)>=0){
+        if(mode!=='title'&&((na&&na.indexOf(nq)>=0)||(nz&&nz.indexOf(nq)>=0))){
           var k=na;
           if(!auth[k]){auth[k]={name:b[2]||'',n:0,books:[]};order.push(k)}
           auth[k].n++; if(auth[k].books.length<120)auth[k].books.push(b);
@@ -159,7 +159,7 @@ function renderBook(id){
     var b=null;for(var i=0;i<all.length;i++)if(all[i][0]===id){b=all[i];break}
     if(!b){view.innerHTML='<div class="empty">الكتاب مش موجود</div>';return}
     var c=catByKey(b[3])||{n:'كتاب',i:'📚',k:'general'};
-    view.innerHTML='<div class="bookwrap"><div class="hero">'+cover(b[0],b[1])+'<div><h1>'+esc(b[1])+'</h1>'+(isLatin(b[1])?'<div class="lat">العنوان في فهرس HathiTrust بالحروف اللاتينية</div>':'')+'<div class="meta">'+(b[2]?'✍️ '+esc(b[2])+'<br>':'')+(b[4]?'📅 '+esc(b[4])+'<br>':'')+'📚 '+esc(c.n)+'</div><div class="tag">'+(isHd(id)?'PDF من الناشر':(isWs(id)?'نص كامل على ويكي مصدر':(isSh(id)?'نص كامل على المكتبة الشاملة':(isHt(id)?'كتاب كامل على HathiTrust':'كتاب كامل على أرشيف الإنترنت'))))+'</div></div></div><div class="btns"><button class="btn primary" id="read">📖 اقرأ الكتاب الآن</button><button class="btn ghost" id="fav">'+(isFav(id)?'★ في المفضلة':'☆ أضف للمفضلة')+'</button></div><div class="meta" style="margin-top:16px;font-size:12px">المصدر: '+(isHd(id)?'هنداوي / صفحات، PDF متاح من الناشر':(isWs(id)?'ويكي مصدر العربي، نص ملك عام':(isSh(id)?'المكتبة الشاملة، نص كامل لمؤلف متوفى قبل 1955':(isHt(id)?'HathiTrust، ملك عام عالمي (حقوق pd)':'أرشيف الإنترنت، ملك عام أو رخصة مفتوحة (علامة ملك عام أو CC0 أو نشر قبل 1929)'))))+'.</div></div>';
+    view.innerHTML='<div class="bookwrap"><div class="hero">'+cover(b[0],b[1])+'<div><h1>'+esc(b[1])+'</h1>'+(isLatin(b[1])?'<div class="lat">العنوان في فهرس HathiTrust بالحروف اللاتينية'+(b[5]?' — بالعربي: '+esc(b[5]):'')+'</div>':'')+'<div class="meta">'+(b[2]?'✍️ '+esc(b[2])+'<br>':'')+(b[4]?'📅 '+esc(b[4])+'<br>':'')+'📚 '+esc(c.n)+'</div><div class="tag">'+(isHd(id)?'PDF من الناشر':(isWs(id)?'نص كامل على ويكي مصدر':(isSh(id)?'نص كامل على المكتبة الشاملة':(isHt(id)?'كتاب كامل على HathiTrust':'كتاب كامل على أرشيف الإنترنت'))))+'</div></div></div><div class="btns"><button class="btn primary" id="read">📖 اقرأ الكتاب الآن</button><button class="btn ghost" id="fav">'+(isFav(id)?'★ في المفضلة':'☆ أضف للمفضلة')+'</button></div><div class="meta" style="margin-top:16px;font-size:12px">المصدر: '+(isHd(id)?'هنداوي / صفحات، PDF متاح من الناشر':(isWs(id)?'ويكي مصدر العربي، نص ملك عام':(isSh(id)?'المكتبة الشاملة، نص كامل لمؤلف متوفى قبل 1955':(isHt(id)?'HathiTrust، ملك عام عالمي (حقوق pd)':'أرشيف الإنترنت، ملك عام أو رخصة مفتوحة (علامة ملك عام أو CC0 أو نشر قبل 1929)'))))+'.</div></div>';
     document.getElementById('read').onclick=function(){openReader(id,b[1])};
     document.getElementById('fav').onclick=function(){var added=setFav(id);this.textContent=added?'★ في المفضلة':'☆ أضف للمفضلة'};
   }).catch(function(){view.innerHTML='<div class="empty">تعذر فتح الكتاب</div>'});
